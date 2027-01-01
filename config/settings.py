@@ -162,27 +162,6 @@ DB_PORT = get_env(
 
 # Validate database configuration.
 
-missing_variables = []
-
-if not DB_NAME:
-    missing_variables.append("MYSQLDATABASE")
-
-if not DB_USER:
-    missing_variables.append("MYSQLUSER")
-
-if not DB_PASSWORD:
-    missing_variables.append("MYSQLPASSWORD")
-
-if not DB_HOST:
-    missing_variables.append("MYSQLHOST")
-
-if missing_variables:
-    raise RuntimeError(
-        "MySQL configuration is incomplete. "
-        "Missing: " + ", ".join(missing_variables)
-    )
-
-
 DATABASES = {
     "default": {
         "ENGINE": "django.db.backends.mysql",
