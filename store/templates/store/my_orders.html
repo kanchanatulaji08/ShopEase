@@ -1,3 +1,4 @@
+
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -16,37 +17,78 @@
     <h2 class="mb-4 text-center">My Orders</h2>
 
     {% if orders %}
-        <div class="table-responsive">
-            <table class="table table-bordered table-striped bg-white">
 
-                <thead class="table-dark">
-                    <tr>
-                        <th>Order ID</th>
-                        <th>Customer</th>
-                        <th>Order Date</th>
-                        <th>Total Amount</th>
-                        <th>Status</th>
-                    </tr>
-                </thead>
+        {% for order in orders %}
 
-                <tbody>
-                    {% for order in orders %}
-                        <tr>
-                            <td>#{{ order.id }}</td>
-                            <td>{{ order.customer_name }}</td>
-                            <td>{{ order.created_at|date:"d M Y" }}</td>
-                            <td>₹{{ order.total_amount }}</td>
-                            <td>{{ order.status }}</td>
-                        </tr>
+            <div class="card shadow-sm mb-4">
+
+                <div class="card-header bg-dark text-white">
+                    <div class="d-flex justify-content-between">
+                        <strong>Order #{{ order.id }}</strong>
+                        <span>{{ order.status }}</span>
+                    </div>
+                </div>
+
+                <div class="card-body">
+
+                    <p>
+                        <strong>Customer:</strong>
+                        {{ order.customer_name }}
+                    </p>
+
+                    <p>
+                        <strong>Order Date:</strong>
+                        {{ order.created_at|date:"d M Y" }}
+                    </p>
+
+                    <hr>
+
+                    <h5>Ordered Products</h5>
+
+                    {% for item in order.items.all %}
+
+                        <div class="d-flex justify-content-between mb-3">
+
+                            <div>
+                                <strong>{{ item.product_name }}</strong>
+
+                                {% if item.size %}
+                                    <p class="text-muted mb-0">
+                                        Size: {{ item.size }}
+                                    </p>
+                                {% endif %}
+
+                                <small>
+                                    Quantity: {{ item.quantity }}
+                                </small>
+                            </div>
+
+                            <div>
+                                ₹{{ item.price }}
+                            </div>
+
+                        </div>
+
+                        <hr>
+
                     {% endfor %}
-                </tbody>
 
-            </table>
-        </div>
+                    <h5 class="text-end text-success">
+                        Total: ₹{{ order.total_amount }}
+                    </h5>
+
+                </div>
+
+            </div>
+
+        {% endfor %}
+
     {% else %}
+
         <div class="alert alert-info text-center">
             You haven't placed any orders yet.
         </div>
+
     {% endif %}
 
     <div class="text-center mt-4">

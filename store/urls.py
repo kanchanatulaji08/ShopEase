@@ -20,15 +20,17 @@ urlpatterns = [
     path('cart/', views.cart, name='cart'),
 
     path(
-        'remove-from-cart/<int:product_id>/',
+        'remove-from-cart/<str:cart_key>/',
         views.remove_from_cart,
         name='remove_from_cart'
     ),
+
     path(
-        'update-cart/<int:product_id>/',
+        'update-cart/<str:cart_key>/',
         views.update_cart,
         name='update_cart'
     ),
+
     path(
         'checkout/',
         views.checkout,
@@ -36,14 +38,14 @@ urlpatterns = [
     ),
 
     path(
-    'order-success/',
-    views.order_success,
-    name='order_success'
+        'order-success/',
+        views.order_success,
+        name='order_success'
     ),
 
-path(
-    'my-orders/',
-    views.my_orders,
-    name='my_orders'
-),
+    path(
+        'my-orders/',
+        views.my_orders,
+        name='my_orders'
+    ),
 ]

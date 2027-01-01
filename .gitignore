@@ -1,8 +1,22 @@
+# Environment variables
+.env
+
+# Virtual environment
 .venv/
 venv/
+
+# Python files
 __pycache__/
 *.py[cod]
-.env
-.idea/
+
+# Local database
 db.sqlite3
+
+# Django static files
 staticfiles/
+
+# Media files
+media/
+
+# PyCharm settings
+.idea/

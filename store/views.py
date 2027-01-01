@@ -5,12 +5,21 @@ from django.db import transaction
 from .models import Product, Order, OrderItem
 
 
-# Homepage
+
+# Homepage with Product Search
 def home(request):
     products = Product.objects.filter(is_available=True)
 
+    search_query = request.GET.get('search', '')
+
+    if search_query:
+        products = products.filter(
+            name__icontains=search_query
+        )
+
     return render(request, 'store/home.html', {
-        'products': products
+        'products': products,
+        'search_query': search_query
     })
 
 
@@ -28,6 +37,7 @@ def product_detail(request, product_id):
 
 
 # Add product to cart
+
 @login_required
 def add_to_cart(request, product_id):
     product = get_object_or_404(
@@ -36,12 +46,31 @@ def add_to_cart(request, product_id):
         is_available=True
     )
 
-    cart = request.session.get('cart', {})
-    product_id = str(product.id)
+    selected_size = request.POST.get('size', '').strip()
 
-    cart[product_id] = cart.get(product_id, 0) + 1
+    # Check whether size is required
+    if product.sizes:
+        if not selected_size:
+            messages.error(request, 'Please select a size.')
+            return redirect('product_detail', product_id=product.id)
 
-    request.session['cart'] = cart
+        if selected_size not in product.sizes:
+            messages.error(request, 'Invalid size selected.')
+            return redirect('product_detail', product_id=product.id)
+
+    cart_items = request.session.get('cart', {})
+
+    cart_key = f"{product.id}_{selected_size or 'no_size'}"
+
+    current_quantity = cart_items.get(cart_key, 0)
+
+    if current_quantity >= product.stock:
+        messages.error(request, 'Insufficient stock.')
+        return redirect('product_detail', product_id=product.id)
+
+    cart_items[cart_key] = current_quantity + 1
+
+    request.session['cart'] = cart_items
     request.session.modified = True
 
     return redirect('cart')
@@ -51,20 +80,39 @@ def add_to_cart(request, product_id):
 @login_required
 def cart(request):
     cart_items = request.session.get('cart', {})
-    products = Product.objects.filter(id__in=cart_items.keys())
+
+    # Convert old cart entries to the new format
+    updated_cart = {}
+
+    for cart_key, quantity in cart_items.items():
+        if '_' not in cart_key:
+            cart_key = f"{cart_key}_no_size"
+
+        updated_cart[cart_key] = quantity
+
+    request.session['cart'] = updated_cart
+    request.session.modified = True
 
     items = []
     total = 0
 
-    for product in products:
-        quantity = cart_items.get(str(product.id), 0)
+    for cart_key, quantity in updated_cart.items():
+        product_id, selected_size = cart_key.split('_', 1)
+
+        if selected_size == 'no_size':
+            selected_size = ''
+
+        product = get_object_or_404(Product, id=product_id)
+
         subtotal = product.price * quantity
         total += subtotal
 
         items.append({
             'product': product,
             'quantity': quantity,
-            'subtotal': subtotal
+            'size': selected_size,
+            'subtotal': subtotal,
+            'cart_key': cart_key
         })
 
     return render(request, 'store/cart.html', {
@@ -73,44 +121,55 @@ def cart(request):
     })
 
 
+
 # Remove product from cart
-@login_required
-def remove_from_cart(request, product_id):
-    if request.method == 'POST':
-        cart_items = request.session.get('cart', {})
-        cart_items.pop(str(product_id), None)
-        request.session['cart'] = cart_items
-
-    return redirect('cart')
 
 @login_required
-def update_cart(request, product_id):
+def remove_from_cart(request, cart_key):
     if request.method == 'POST':
         cart_items = request.session.get('cart', {})
-        product_id = str(product_id)
 
-        action = request.POST.get('action')
-
-        if product_id in cart_items:
-            if action == 'increase':
-                product = get_object_or_404(
-                    Product,
-                    id=product_id,
-                    is_available=True
-                )
-
-                if cart_items[product_id] < product.stock:
-                    cart_items[product_id] += 1
-
-            elif action == 'decrease':
-                if cart_items[product_id] > 1:
-                    cart_items[product_id] -= 1
+        cart_items.pop(cart_key, None)
 
         request.session['cart'] = cart_items
         request.session.modified = True
 
     return redirect('cart')
 
+
+@login_required
+def update_cart(request, cart_key):
+    if request.method == 'POST':
+
+        cart_items = request.session.get('cart', {})
+        action = request.POST.get('action')
+
+        if cart_key in cart_items:
+
+            product_id, selected_size = cart_key.split('_', 1)
+
+            product = get_object_or_404(
+                Product,
+                id=product_id,
+                is_available=True
+            )
+
+            if action == 'increase':
+
+                if cart_items[cart_key] < product.stock:
+                    cart_items[cart_key] += 1
+                else:
+                    messages.error(request, 'Insufficient stock.')
+
+            elif action == 'decrease':
+
+                if cart_items[cart_key] > 1:
+                    cart_items[cart_key] -= 1
+
+        request.session['cart'] = cart_items
+        request.session.modified = True
+
+    return redirect('cart')
 
 
 @login_required
@@ -120,42 +179,61 @@ def checkout(request):
     if not cart_items:
         return redirect('cart')
 
-    products = Product.objects.filter(
-        id__in=cart_items.keys(),
-        is_available=True
-    )
-
     items = []
     total = 0
 
-    for product in products:
-        quantity = cart_items.get(str(product.id), 0)
-        subtotal = product.price * quantity
-        total += subtotal
+    for cart_key, quantity in cart_items.items():
+
+        product_id, selected_size = cart_key.split('_', 1)
+
+        if selected_size == 'no_size':
+            selected_size = ''
+
+        product = get_object_or_404(
+            Product,
+            id=product_id,
+            is_available=True
+        )
 
         items.append({
             'product': product,
             'quantity': quantity,
-            'subtotal': subtotal
+            'size': selected_size,
+            'cart_key': cart_key,
+            'subtotal': product.price * quantity
         })
 
+        total += product.price * quantity
+
     if request.method == 'POST':
+
         with transaction.atomic():
 
-            # Check product stock
+            # Check total stock across all sizes
+            stock_required = {}
+
             for item in items:
-                product = Product.objects.select_for_update().get(
-                    id=item['product'].id
+                product_id = item['product'].id
+
+                stock_required[product_id] = (
+                    stock_required.get(product_id, 0)
+                    + item['quantity']
                 )
 
-                if item['quantity'] > product.stock:
+            for product_id, required in stock_required.items():
+
+                product = Product.objects.select_for_update().get(
+                    id=product_id
+                )
+
+                if required > product.stock:
                     messages.error(
                         request,
                         f"Insufficient stock for {product.name}"
                     )
                     return redirect('cart')
 
-            # Save order details
+            # Create order
             order = Order.objects.create(
                 user=request.user,
                 customer_name=request.POST.get('customer_name'),
@@ -167,25 +245,38 @@ def checkout(request):
                 total_amount=total
             )
 
-            # Save order items and reduce stock
+            # Save order items with selected sizes
             for item in items:
-                product = Product.objects.get(id=item['product'].id)
+
+                product = Product.objects.get(
+                    id=item['product'].id
+                )
 
                 OrderItem.objects.create(
                     order=order,
                     product=product,
                     product_name=product.name,
+                    size=item['size'],
                     price=product.price,
                     quantity=item['quantity']
                 )
 
-                product.stock -= item['quantity']
+            # Reduce stock
+            for product_id, required in stock_required.items():
+
+                product = Product.objects.get(id=product_id)
+
+                product.stock -= required
                 product.save()
 
         request.session['cart'] = {}
         request.session['last_order_id'] = order.id
 
-        messages.success(request, 'Your order has been placed successfully!')
+        messages.success(
+            request,
+            'Your order has been placed successfully!'
+        )
+
         return redirect('order_success')
 
     return render(request, 'store/checkout.html', {

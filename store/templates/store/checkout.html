@@ -65,15 +65,30 @@
                 <h4>Order Summary</h4>
 
                 {% for item in items %}
-                    <p>
-                        {{ item.product.name }} × {{ item.quantity }}
-                        <span class="float-end">
-                            ₹{{ item.subtotal }}
-                        </span>
-                    </p>
-                {% endfor %}
 
-                <hr>
+                    <div class="d-flex justify-content-between mb-3">
+
+                        <div>
+                            <strong>{{ item.product.name }}</strong>
+
+                            {% if item.size %}
+                                <p class="text-muted mb-0">
+                                    Size: {{ item.size }}
+                                </p>
+                            {% endif %}
+
+                            <small>Quantity: {{ item.quantity }}</small>
+                        </div>
+
+                        <div>
+                            ₹{{ item.subtotal }}
+                        </div>
+
+                    </div>
+
+                    <hr>
+
+                {% endfor %}
 
                 <h4 class="text-end">
                     Total: ₹{{ total }}

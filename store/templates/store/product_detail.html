@@ -48,18 +48,42 @@
 
                 <p>Category: {{ product.category.name }}</p>
 
-
                 <form method="POST"
                       action="{% url 'add_to_cart' product.id %}">
                     {% csrf_token %}
 
+                    {% if product.sizes %}
+
+                        <div class="mb-3">
+                            <label for="size" class="form-label fw-bold">
+                                Select Size
+                            </label>
+
+                            <select name="size"
+                                    id="size"
+                                    class="form-select"
+                                    required>
+
+                                <option value="">Choose your size</option>
+
+                                {% for size in product.sizes %}
+                                    <option value="{{ size }}">
+                                        {{ size }}
+                                    </option>
+                                {% endfor %}
+
+                            </select>
+                        </div>
+
+                    {% endif %}
+
                     <button type="submit" class="btn btn-dark">
                         Add to Cart
                     </button>
+
                 </form>
 
-
-                <a href="/" class="btn btn-outline-secondary">
+                <a href="/" class="btn btn-outline-secondary mt-2">
                     Back to Shopping
                 </a>
 

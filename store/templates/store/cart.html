@@ -22,6 +22,14 @@
 
     <h2 class="mb-4">My Shopping Cart</h2>
 
+    {% if messages %}
+        {% for message in messages %}
+            <div class="alert alert-info">
+                {{ message }}
+            </div>
+        {% endfor %}
+    {% endif %}
+
     {% if items %}
 
         <div class="card p-4">
@@ -30,56 +38,66 @@
 
                 <div class="row align-items-center mb-3">
 
-                    <div class="col-md-4">
+                    <div class="col-md-3">
                         <h5>{{ item.product.name }}</h5>
+
+                        {% if item.size %}
+                            <p class="text-muted mb-0">
+                                Size: {{ item.size }}
+                            </p>
+                        {% endif %}
                     </div>
 
                     <div class="col-md-2">
                         ₹{{ item.product.price }}
                     </div>
 
+                    <div class="col-md-3">
 
-                <div class="col-md-2">
+                        <form method="POST"
+                              action="{% url 'update_cart' item.cart_key %}"
+                              class="d-flex align-items-center gap-2">
 
-                    <form method="POST"
-                          action="{% url 'update_cart' item.product.id %}"
-                          class="d-flex align-items-center gap-2">
+                            {% csrf_token %}
 
-                          {% csrf_token %}
-                      <button type="submit"
-                      name="action"
-                      value="decrease"
-                      class="btn btn-outline-dark btn-sm">
-                        −
-                      </button>
+                            <button type="submit"
+                                    name="action"
+                                    value="decrease"
+                                    class="btn btn-outline-dark btn-sm">
+                                −
+                            </button>
 
-        <span>{{ item.quantity }}</span>
+                            <span>{{ item.quantity }}</span>
 
-        <button type="submit"
-                name="action"
-                value="increase"
-                class="btn btn-outline-dark btn-sm">
-            +
-        </button>
+                            <button type="submit"
+                                    name="action"
+                                    value="increase"
+                                    class="btn btn-outline-dark btn-sm">
+                                +
+                            </button>
 
-    </form>
+                        </form>
 
-</div>
-
+                    </div>
 
                     <div class="col-md-2">
                         ₹{{ item.subtotal }}
                     </div>
 
                     <div class="col-md-2">
+
                         <form method="POST"
-                              action="{% url 'remove_from_cart' item.product.id %}">
+                              action="{% url 'remove_from_cart' item.cart_key %}">
+
                             {% csrf_token %}
+
                             <button type="submit"
                                     class="btn btn-danger btn-sm">
                                 Remove
                             </button>
+
                         </form>
+
                     </div>
 
                 </div>
@@ -94,6 +112,13 @@
 
         </div>
 
+        <div class="text-end mt-4">
+            <a href="{% url 'checkout' %}"
+               class="btn btn-success btn-lg">
+                Proceed to Checkout
+            </a>
+        </div>
+
     {% else %}
 
         <div class="alert alert-info">
@@ -106,11 +131,6 @@
         Continue Shopping
     </a>
 
-</div>
-<div class="text-end mt-4">
-    <a href="{% url 'checkout' %}" class="btn btn-success btn-lg">
-        Proceed to Checkout
-    </a>
 </div>
 
 </body>
